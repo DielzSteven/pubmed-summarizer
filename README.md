@@ -36,6 +36,7 @@ To read a paper from your computer, use the **Upload a PDF** tab.
 Upload this folder to a GitHub repository, then create an app at https://share.streamlit.io and choose `app.py`.
 
 ## Good to know
+- **Status:** PubMed search, key sentences and export are tested. AI summaries and PDF upload are written but not yet tested.
 - Your API key is used for the current session only and is never saved.
 - PubMed supplies abstracts, not full papers. Upload the PDF to cover the full text.
 - In AI summaries, each figure is compared with the paper's text. "Check manually" means the quote or number was not found there.
