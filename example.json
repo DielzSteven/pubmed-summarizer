@@ -1,0 +1,50 @@
+{
+  "title": "Effective Identification of Maternal Malignancies in Pregnancies Undergoing Noninvasive Prenatal Testing.",
+  "authors": "Li J, Ju J, Zhao Q et al.",
+  "date": "2022-02-10",
+  "journal": "Front Genet",
+  "link": "https://pubmed.ncbi.nlm.nih.gov/35265103/",
+  "method": "AI summary (claude-opus-5-6), saved example",
+  "license": "Abstract by Li et al. (2022), Frontiers in Genetics 13:802865, doi 10.3389/fgene.2022.802865, used under CC BY.",
+  "text": "Background: The existence of maternal malignancy may cause false-positive results or failed tests of NIPT. Though recent studies have shown multiple chromosomal aneuploidies (MCA) are associated with malignancy, there is still no effective solution to identify maternal cancer patients from pregnant women with MCA results using NIPT. We aimed to develop a new method to effectively detect maternal cancer in pregnant women with MCA results using NIPT and a random forest classifier to identify the tissue origin of common maternal cancer types. Methods: For examination, 496 participants with MCA results via NIPT were enrolled from January 2016 to June 2019 at BGI. Cancer and non-cancer participants were confirmed through the clinical follow-up. The cohort comprising 42 maternal cancer cases and 294 non-cancer cases enrolled from January 2016 to December 2017 was utilized to develop a method named mean of the top five chromosome z scores (MTOP5Zscores). The remaining 160 participants enrolled from January 2018 to June 2019 were used to validate the performance of MTOP5Zscores. We established a random forest model to classify three common cancer types using normalized Pearson correlation coefficient (NPCC) values, z scores of 22 chromosomes, and seven plasma tumor markers (PTMs) as predictor variables. Results: 62 maternal cancer cases were confirmed with breast cancer, liver cancer, and lymphoma, the most common cancer types. MTOP5Zscores showed a sensitivity of 85% (95% confidence interval (CI), 62.11-96.79%) and specificity of 80% (95% CI, 72.41-88.28%) in the detection of maternal cancer among pregnant women with MCA results. The sensitivity of the classifier was 93.33, 66.67, and 50%, while specificity was 66.67, 90, and 97.06%, and positive predictive value (PPV) was 60.87, 72.73, and 80% for the prediction of breast cancer, liver cancer, and lymphoma, respectively. Conclusion: This study presents a solution to identify maternal cancer patients from pregnant women with MCA results using NIPT, indicating it as a value-added application of NIPT in the detection of maternal malignancies in addition to screening for fetal aneuploidies with no extra cost.",
+  "summary": {
+    "study_design": {
+      "value": "Diagnostic accuracy study with separate development and validation groups",
+      "source_quote": "The remaining 160 participants enrolled from January 2018 to June 2019 were used to validate the performance of MTOP5Zscores."
+    },
+    "sample_size": {
+      "value": "496 participants",
+      "source_quote": "496 participants with MCA results via NIPT were enrolled from January 2016 to June 2019 at BGI."
+    },
+    "population": {
+      "value": "Selected",
+      "source_quote": "496 participants with MCA results via NIPT were enrolled"
+    },
+    "follow_up_or_attrition": {
+      "value": "Cancer status confirmed by clinical follow-up. Length of follow-up and losses not given.",
+      "source_quote": "Cancer and non-cancer participants were confirmed through the clinical follow-up."
+    },
+    "metrics": [
+      {"name": "Sensitivity", "condition": "Any maternal cancer", "value": "85%", "confidence_interval": "62.11-96.79%", "source_quote": "MTOP5Zscores showed a sensitivity of 85% (95% confidence interval (CI), 62.11-96.79%)"},
+      {"name": "Specificity", "condition": "Any maternal cancer", "value": "80%", "confidence_interval": "72.41-88.28%", "source_quote": "specificity of 80% (95% CI, 72.41-88.28%) in the detection of maternal cancer"},
+      {"name": "Sensitivity", "condition": "Breast cancer", "value": "93.33%", "confidence_interval": null, "source_quote": "The sensitivity of the classifier was 93.33, 66.67, and 50%"},
+      {"name": "Sensitivity", "condition": "Liver cancer", "value": "66.67%", "confidence_interval": null, "source_quote": "The sensitivity of the classifier was 93.33, 66.67, and 50%"},
+      {"name": "Sensitivity", "condition": "Lymphoma", "value": "50%", "confidence_interval": null, "source_quote": "The sensitivity of the classifier was 93.33, 66.67, and 50%"},
+      {"name": "Specificity", "condition": "Breast cancer", "value": "66.67%", "confidence_interval": null, "source_quote": "specificity was 66.67, 90, and 97.06%"},
+      {"name": "Specificity", "condition": "Liver cancer", "value": "90%", "confidence_interval": null, "source_quote": "specificity was 66.67, 90, and 97.06%"},
+      {"name": "Specificity", "condition": "Lymphoma", "value": "97.06%", "confidence_interval": null, "source_quote": "specificity was 66.67, 90, and 97.06%"},
+      {"name": "PPV", "condition": "Breast cancer", "value": "60.87%", "confidence_interval": null, "source_quote": "positive predictive value (PPV) was 60.87, 72.73, and 80%"},
+      {"name": "PPV", "condition": "Liver cancer", "value": "72.73%", "confidence_interval": null, "source_quote": "positive predictive value (PPV) was 60.87, 72.73, and 80%"},
+      {"name": "PPV", "condition": "Lymphoma", "value": "80%", "confidence_interval": null, "source_quote": "positive predictive value (PPV) was 60.87, 72.73, and 80%"}
+    ],
+    "caveats": [
+      "Everyone in the study already had an abnormal result with multiple chromosomal aneuploidies, so these figures do not apply to routine prenatal screening.",
+      "There were only 62 cancer cases across all types, and the results for each cancer type have no confidence intervals."
+    ],
+    "takeaways": [
+      "When NIPT shows several chromosome abnormalities at once, cancer in the mother is one possible cause.",
+      "The new score picked up 85% of cancers in this group, but the true figure could be as low as 62.11%.",
+      "Naming the cancer type was less reliable. The classifier found half of the lymphomas."
+    ]
+  }
+}

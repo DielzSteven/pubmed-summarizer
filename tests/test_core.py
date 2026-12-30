@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 import sys
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import export
 import pubmed
-from summarize import Metric, Summary, is_supported, key_sentences, once_each
+from summarize import Fact, Metric, Population, Summary, is_supported, key_sentences, once_each, strict_schema
 
 XML = b"""<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>1</PMID><Article>
 <Journal><ISOAbbreviation>J Test</ISOAbbreviation><JournalIssue><PubDate><Year>2026</Year><Month>Nov</Month></PubDate></JournalIssue></Journal>
@@ -67,21 +68,59 @@ def test_quote_check(claim, quote, ok):
     assert is_supported(claim, quote, SOURCE) is ok
 
 
+def test_quote_check_copes_with_pdf_and_journal_quirks():
+    assert is_supported("99.5%", "sensitivity was 99.5%", "The sensi-tivity was 99\u00b75% overall")
+    assert is_supported("12,345", "12 345 women; n = 12345", "12 345 women; n = 12345")
+    assert not is_supported("5%", "sensitivity was 99.5%", "sensitivity was 99.5%")
+
+
+def make_summary(**changes):
+    parts = dict(study_design=Fact(value=None, source_quote=None),
+                 sample_size=Fact(value="1,204 women", source_quote="We tested 1,204 pregnant women."),
+                 population=Population(value="Not reported", source_quote=None),
+                 follow_up_or_attrition=Fact(value=None, source_quote=None),
+                 caveats=["Only 1,204 women."], takeaways=["Good", "About 1 in 300 missed", "Fine"],
+                 metrics=[Metric(name="PPV", condition="RhD", value="80%", confidence_interval=None,
+                                 source_quote="PPV was 80%")])
+    return Summary(**{**parts, **changes})
+
+
+def make_result(**changes):
+    return {**dict(title="Müller", authors="Müller A", date="2026", journal="J", link="", method="AI",
+                   text=SOURCE, summary=make_summary(), sentences=None), **changes}
+
+
 def test_export_flags_unsupported_figures():
-    summary = Summary(study_design=None, sample_size="1,204", sample_size_quote="We tested 1,204 pregnant women.",
-                      population="Not reported", follow_up_or_attrition=None, caveats=["c"], takeaways=["t"],
-                      metrics=[Metric(name="PPV", condition=None, value="80%", confidence_interval=None,
-                                      source_quote="PPV was 80%")])
-    result = dict(title="Müller", date="2026", journal="J", link="", method="AI", text=SOURCE,
-                  summary=summary, sentences=None)
-    raw = export.to_csv([result])
+    raw = export.to_csv([make_result()])
     assert raw.startswith(b"\xef\xbb\xbf")
-    checks = {r["Section"]: r["Check"] for r in csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))}
-    assert checks["Sample size"] == "Found in paper" and checks["PPV"] == "Check manually"
-    assert "[Check manually]" in export.to_markdown([result])
+    found = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+    checks = {r["Finding"]: r["Check"] for r in found}
+    assert checks["1,204 women"] == export.FOUND and checks["80%"] == export.MANUAL
+    assert checks["Only 1,204 women."] == ""
+    assert checks["About 1 in 300 missed"] == export.MANUAL  # a number the paper never gives
+    assert found[0]["Authors"] == "Müller A"
+    assert "**PPV (RhD):** 80% _[Check manually]_" in export.to_markdown([make_result()])
 
 
-def test_schema_is_strict():
-    schema = Summary.model_json_schema()
-    assert schema["additionalProperties"] is False
-    assert set(schema["required"]) == set(schema["properties"])
+def test_csv_cannot_smuggle_in_a_formula():
+    assert b"'=HYPERLINK" in export.to_csv([make_result(title="=HYPERLINK(1)")])
+
+
+def test_schema_suits_every_provider():
+    def walk(node):
+        assert "$ref" not in node and "anyOf" not in node
+        if node["type"] == "object":
+            assert node["additionalProperties"] is False
+            assert set(node["required"]) == set(node["properties"])
+            for child in node["properties"].values():
+                walk(child)
+        elif node["type"] == "array":
+            walk(node["items"])
+    walk(strict_schema())
+
+
+def test_saved_example_matches_its_paper():
+    saved = json.loads((Path(__file__).parents[1] / "example.json").read_text(encoding="utf-8"))
+    result = {**saved, "sentences": None, "summary": Summary.model_validate(saved["summary"])}
+    assert export.MANUAL not in {r["Check"] for r in export.rows(result)}
+    assert len(result["summary"].takeaways) == 3

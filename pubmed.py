@@ -1,5 +1,6 @@
 """Search PubMed through NCBI's public E-utilities API."""
 import re
+import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
@@ -45,13 +46,18 @@ def build_query(terms: list[str]) -> str:
 
 
 def _get(endpoint: str, params: dict) -> requests.Response:
-    try:
-        response = requests.post(f"{BASE}/{endpoint}", timeout=30,
-                                 data={"db": "pubmed", "tool": "paper_finder", **params})
-        response.raise_for_status()
-        return response
-    except requests.RequestException as exc:
-        raise PubMedError("PubMed could not be reached. Please try again shortly.") from exc
+    for wait in (1, 3, None):  # PubMed allows three requests a second, so a busy reply is worth a retry
+        try:
+            response = requests.post(f"{BASE}/{endpoint}", timeout=30,
+                                     data={"db": "pubmed", "tool": "paper_finder", **params})
+            if wait and (response.status_code == 429 or response.status_code >= 500):
+                time.sleep(wait)
+                continue
+            response.raise_for_status()
+            return response
+        except requests.RequestException as exc:
+            raise PubMedError("PubMed could not be reached. Please try again shortly.") from exc
+    raise AssertionError("unreachable")
 
 
 def search(terms: list[str], days: int, limit: int) -> tuple[list[Paper], int]:
