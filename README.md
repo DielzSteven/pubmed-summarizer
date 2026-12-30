@@ -14,7 +14,7 @@ Type your search terms and a date range (30 to 365 days). You get each paper's t
 
 "Key sentences" is free and uses no AI. It shows the paper's own sentences that contain sample sizes and accuracy figures.
 
-"AI summary" needs a key from Anthropic, OpenAI or Groq, and fills in:
+"AI summary" needs a key from Google Gemini, Anthropic, OpenAI or Groq, and fills in:
 
 - study design, sample size, follow-up and attrition
 - whether the group was selected or unselected
@@ -54,6 +54,7 @@ You can let visitors try a few AI summaries without their own key. Copy `.stream
 - PubMed gives abstracts, not full papers. Upload the PDF to cover the full text.
 - Scanned PDFs have no text to read, so they won't work.
 - The reference list is left out, because its numbers belong to other papers.
+- Google Gemini has a free plan, and you can get a key at https://aistudio.google.com/apikey. On that plan Google may use what you send, so don't upload unpublished papers.
 - Groq's free plan has a small per-minute limit. Abstracts fit, most full papers don't.
 
 ## Files

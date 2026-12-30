@@ -172,6 +172,8 @@ with st.sidebar:
     ai, on_demo = None, False
     if use_ai:
         provider = st.selectbox("AI provider", list(PROVIDERS))
+        if PROVIDERS[provider].note:
+            st.caption(PROVIDERS[provider].note)
         key = st.text_input(f"{provider} API key", type="password", key=f"key_{provider}",
                             help="Used for this visit only. Not saved.").strip()
         model = st.text_input("Model", PROVIDERS[provider].default_model, key=f"model_{provider}").strip()

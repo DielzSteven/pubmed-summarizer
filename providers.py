@@ -5,6 +5,7 @@ Each provider is a small function. To add another, write a function that takes
 """
 from dataclasses import dataclass
 from typing import Callable
+from urllib.parse import quote
 
 import requests
 
@@ -54,6 +55,8 @@ def _explain(response: requests.Response) -> str:
         detail = error.get("message", "") if isinstance(error, dict) else str(error)
     except (ValueError, AttributeError):
         detail = ""
+    if "api key" in detail.lower() and "valid" in detail.lower():  # Google answers 400, not 401
+        return "The API key was not accepted. Check that it belongs to the provider you chose."
     return f"The AI provider refused the request ({code}). {detail[:300]}".strip()
 
 
@@ -62,7 +65,7 @@ def _finished(ok: bool, reason: object) -> None:
         return
     if reason == "refusal":
         raise SummaryError("The AI declined to summarize this text.")
-    if reason in ("max_tokens", "length", "max_output_tokens", "model_context_window_exceeded"):
+    if reason in ("max_tokens", "MAX_TOKENS", "length", "max_output_tokens", "model_context_window_exceeded"):
         raise SummaryError("The AI ran out of room before finishing. Try a shorter paper.")
     raise SummaryError(f"The AI did not finish the summary ({reason}).")
 
@@ -111,14 +114,35 @@ def ask_groq(key: str, model: str, system: str, user: str, schema: dict) -> str:
     return (choice.get("message") or {}).get("content") or ""
 
 
+def ask_gemini(key: str, model: str, system: str, user: str, schema: dict) -> str:
+    reply = _post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{quote(model, safe='')}:generateContent",
+        {"x-goog-api-key": key},
+        {"systemInstruction": {"parts": [{"text": system}]},
+         "contents": [{"role": "user", "parts": [{"text": user}]}],
+         "generationConfig": {"maxOutputTokens": MAX_OUTPUT, "responseFormat": {
+             "text": {"mimeType": "application/json", "schema": schema}}}},
+    )
+    _finished(not (reply.get("promptFeedback") or {}).get("blockReason"), "refusal")
+    choice = (reply.get("candidates") or [{}])[0]
+    reason = choice.get("finishReason")
+    blocked = reason in ("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII")
+    _finished(reason == "STOP", "refusal" if blocked else reason)
+    parts = (choice.get("content") or {}).get("parts", [])
+    return "".join(part.get("text", "") for part in parts if not part.get("thought"))
+
+
 @dataclass(frozen=True)
 class Provider:
     default_model: str
     key_page: str
     ask: Callable[[str, str, str, str, dict], str]
+    note: str = ""
 
 
 PROVIDERS = {
+    "Google Gemini": Provider("gemini-3.8-flash", "https://aistudio.google.com/apikey", ask_gemini,
+                              "Has a free plan. On it, Google may use what you send, so stick to published papers."),
     "Anthropic": Provider("claude-opus-5-6", "https://platform.claude.com/settings/keys", ask_anthropic),
     "OpenAI": Provider("gpt-6.1-terra", "https://platform.openai.com/api-keys", ask_openai),
     "Groq": Provider("openai/gpt-oss-120b", "https://console.groq.com/keys", ask_groq),

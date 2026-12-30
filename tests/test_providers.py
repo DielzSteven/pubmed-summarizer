@@ -18,14 +18,18 @@ WRAP = {
     "OpenAI": lambda text: {"status": "completed", "incomplete_details": None, "output": [
         {"type": "reasoning", "summary": []},
         {"type": "message", "content": [{"type": "output_text", "text": text}]}]},
+    "Google Gemini": lambda text: {"candidates": [{"finishReason": "STOP", "content": {"parts": [
+        {"thought": True, "text": "..."}, {"text": text}]}}]},
     "Groq": lambda text: {"choices": [{"finish_reason": "stop", "message": {"content": text}}]},
 }
 CUT_SHORT = {
     "Anthropic": {"stop_reason": "max_tokens", "content": []},
     "OpenAI": {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}, "output": []},
+    "Google Gemini": {"candidates": [{"finishReason": "MAX_TOKENS"}]},
     "Groq": {"choices": [{"finish_reason": "length", "message": {"content": "{"}}]},
 }
 REFUSED = {
+    "Google Gemini": {"promptFeedback": {"blockReason": "SAFETY"}},
     "Anthropic": {"stop_reason": "refusal", "content": []},
     "OpenAI": {"status": "completed", "output": [
         {"type": "message", "content": [{"type": "refusal", "refusal": "No."}]}]},
@@ -60,8 +64,11 @@ def test_summary_comes_back(web, name):
     web.replies = [(200, WRAP[name](GOOD))]
     assert run(name).metrics[0].value == "80%"
     url, headers, body = web.sent[0]
-    assert url.startswith("https://api.") and headers["Authorization"] == "Bearer my-key"
-    assert body["model"] == "some-model" and "Paper text" in json.dumps(body)
+    if name == "Google Gemini":
+        assert url.endswith("/models/some-model:generateContent") and headers == {"x-goog-api-key": "my-key"}
+    else:
+        assert headers["Authorization"] == "Bearer my-key" and body["model"] == "some-model"
+    assert "Paper text" in json.dumps(body)
     assert "additionalProperties" in json.dumps(body)
 
 
@@ -92,6 +99,12 @@ def test_other_errors_repeat_the_providers_reason(web):
     web.replies = [(400, {"error": {"message": "Schema is too complex"}})]
     with pytest.raises(summarize.SummaryError, match="Schema is too complex"):
         run("Groq")
+
+
+def test_gemini_reports_a_bad_key_as_400(web):
+    web.replies = [(400, {"error": {"message": "API key not valid. Please pass a valid API key."}})]
+    with pytest.raises(summarize.SummaryError, match="not accepted"):
+        run("Google Gemini")
 
 
 def test_offline(monkeypatch):

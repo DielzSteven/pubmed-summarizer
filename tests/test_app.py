@@ -60,9 +60,9 @@ def test_ai_needs_a_key_then_works(app, monkeypatch):
     app.run()
     app.radio[0].set_value("AI summary").run()
     assert "Enter an API key" in words(app)
-    app.text_input(key="key_Anthropic").set_value("my-key").run()
+    app.text_input(key="key_Google Gemini").set_value("my-key").run()
     press(app, "Summarize 1 selected")
-    assert calls == [(SOURCE, "Anthropic", "my-key", "claude-opus-5-6")]
+    assert calls == [(SOURCE, "Google Gemini", "my-key", "gemini-3.8-flash")]
     assert "1,204 women" in words(app) and "my-key" not in words(app)
 
 
