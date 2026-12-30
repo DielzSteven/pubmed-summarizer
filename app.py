@@ -130,7 +130,7 @@ def show_result(result: dict) -> None:
                 [{"Measure": r["Section"], "Condition": r["Condition"], "Value": r["Finding"],
                   "95% CI": r["95% CI"] or "Not reported", "Check": r["Check"], "Source quote": r["Source quote"]}
                  for r in metrics],
-                hide_index=True, width="stretch",
+                hide_index=True, width="stretch", height=35 * (len(metrics) + 1) + 3,  # tall enough for every row
                 column_config={"Source quote": st.column_config.TextColumn(width="large")})
         else:
             st.text("The paper gives no sensitivity, specificity, PPV or NPV.")
@@ -149,11 +149,10 @@ def show_result(result: dict) -> None:
 
 
 def show_downloads(results: list[dict], name: str) -> None:
-    a, b, _ = st.columns([1, 1, 3])
-    a.download_button("Download CSV", export.to_csv(results), f"{name}.csv", "text/csv",
-                      width="stretch", key=f"csv_{name}")
-    b.download_button("Download Markdown", export.to_markdown(results), f"{name}.md", "text/markdown",
-                      width="stretch", key=f"md_{name}")
+    with st.container(horizontal=True):
+        st.download_button("Download CSV", export.to_csv(results), f"{name}.csv", "text/csv", key=f"csv_{name}")
+        st.download_button("Download Markdown", export.to_markdown(results), f"{name}.md", "text/markdown",
+                           key=f"md_{name}")
 
 
 with st.sidebar:
